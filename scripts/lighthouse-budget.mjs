@@ -9,18 +9,18 @@
  *
  * Usage: node scripts/lighthouse-budget.mjs <report.json>
  */
-import { readFileSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 export const BUDGET = {
     scores: { performance: 0.9, accessibility: 0.9, 'best-practices': 0.9 },
-    // [audit id, maximum numericValue, unit label]
+    // [audit id, limit on numericValue, unit label, exclusive]; inclusive unless flagged
     metrics: [
         ['first-contentful-paint', 2000, 'ms'],
         ['largest-contentful-paint', 2500, 'ms'],
         ['total-blocking-time', 200, 'ms'],
         ['cumulative-layout-shift', 0.1, ''],
-        ['total-byte-weight', 150 * 1024, 'bytes']
+        ['total-byte-weight', 150000, 'bytes', true]
     ]
 };
 
@@ -34,16 +34,18 @@ export function evaluate(report) {
         lines.push(`${ok ? '✓' : '✗'} ${id}: ${Math.round(score * 100)} (min ${min * 100})`);
         if (!ok) failures.push(id);
     }
-    for (const [id, max, unit] of BUDGET.metrics) {
+    for (const [id, max, unit, exclusive] of BUDGET.metrics) {
         const value = report.audits?.[id]?.numericValue ?? Infinity;
-        const ok = value <= max;
-        lines.push(`${ok ? '✓' : '✗'} ${id}: ${Math.round(value * 1000) / 1000}${unit} (max ${max}${unit})`);
+        const ok = exclusive ? value < max : value <= max;
+        lines.push(`${ok ? '✓' : '✗'} ${id}: ${Math.round(value * 1000) / 1000}${unit} (${exclusive ? 'below' : 'max'} ${max}${unit})`);
         if (!ok) failures.push(id);
     }
     return { lines, failures };
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+// Canonical paths: a symlinked invocation must not silently skip the gate.
+const isCli = process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
+if (isCli) {
     const reportPath = process.argv[2];
     if (!reportPath) {
         console.error('Usage: node scripts/lighthouse-budget.mjs <report.json>');

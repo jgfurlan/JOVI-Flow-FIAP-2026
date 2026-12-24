@@ -9,10 +9,10 @@ Main CI has failed since 2026-11-03 on Stylelint, and the Pages deploy depends o
 
 ## Invariants
 1. Deploy `needs` lint, mobile-audit, lighthouse and gitleaks.
-2. Budget: performance, accessibility, best-practices >= 90; FCP <= 2 s; LCP <= 2.5 s; TBT <= 200 ms; CLS <= 0.1; total transferred < 150 KB (architecture limit).
+2. Budget: performance, accessibility, best-practices >= 90; FCP <= 2 s; LCP <= 2.5 s; TBT <= 200 ms; CLS <= 0.1; total transferred strictly below 150,000 bytes (architecture limit; 150,000 fails).
 3. README claims only what the app does.
 
 ## Success Criteria
 - CI green on the PR and on main; budget validator rejects each regression on its own (`npm run test:budget`).
-- Evaluated-version tag `sprint-2-avaliada` points at 1b954dc (last Sprint 2 commit, created before any change here); it stays local and is not evidence of what was submitted by itself.
+- The Sprint 2 evaluated version is tagged locally before any change here; the tag is retained locally only and is not published or named here. Its target and creation date are checked privately against the delivery evidence and the first change commit.
 - After merge: main CI and deploy succeed and the public HTML equals the committed `src/poc/index.html` (checked by the crew).

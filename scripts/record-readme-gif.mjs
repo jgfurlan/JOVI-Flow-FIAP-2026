@@ -18,12 +18,12 @@ import { once } from 'node:events';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const out = path.join(root, 'assets/readme/jovi-flow-demo.gif');
 const frames = mkdtempSync(path.join(tmpdir(), 'jovi-frames-'));
-mkdirSync(path.dirname(out), { recursive: true });
 
 let browser;
 let server;
 let n = 0;
 try {
+    mkdirSync(path.dirname(out), { recursive: true });
     browser = await puppeteer.launch({
         headless: 'new',
         args: ['--no-sandbox', '--allow-file-access-from-files']
@@ -79,7 +79,10 @@ try {
     ]);
     console.log(`Wrote ${out} (${n} frames)`);
 } finally {
-    await browser?.close();
-    server?.close();
-    rmSync(frames, { recursive: true, force: true });
+    try {
+        await browser?.close();
+    } finally {
+        server?.close();
+        rmSync(frames, { recursive: true, force: true });
+    }
 }

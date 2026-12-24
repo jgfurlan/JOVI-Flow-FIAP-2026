@@ -3,6 +3,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { evaluate } from './lighthouse-budget.mjs';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, writeFileSync, symlinkSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const baseline = () => ({
     categories: {
@@ -35,10 +40,30 @@ test('a slow LCP fails alone', () => {
     assert.deepEqual(evaluate(r).failures, ['largest-contentful-paint']);
 });
 
-test('transfer above the 150 KB architecture ceiling fails alone', () => {
+test('transfer of exactly 150,000 bytes fails, 149,999 passes', () => {
     const r = baseline();
-    r.audits['total-byte-weight'].numericValue = 160 * 1024;
+    r.audits['total-byte-weight'].numericValue = 149999;
+    assert.deepEqual(evaluate(r).failures, []);
+    r.audits['total-byte-weight'].numericValue = 150000;
     assert.deepEqual(evaluate(r).failures, ['total-byte-weight']);
+});
+
+test('the CLI exits 1 on a failing report, also when started through a symlink', () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'lh-budget-'));
+    try {
+        const bad = baseline();
+        bad.configSettings = { formFactor: 'mobile' };
+        bad.audits['largest-contentful-paint'].numericValue = 9000;
+        const report = path.join(dir, 'report.json');
+        writeFileSync(report, JSON.stringify(bad));
+        const script = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 'lighthouse-budget.mjs');
+        const link = path.join(dir, 'budget-link.mjs');
+        symlinkSync(script, link);
+        assert.equal(spawnSync(process.execPath, [script, report]).status, 1);
+        assert.equal(spawnSync(process.execPath, [link, report]).status, 1);
+    } finally {
+        rmSync(dir, { recursive: true, force: true });
+    }
 });
 
 test('a missing audit counts as a failure, not a pass', () => {
