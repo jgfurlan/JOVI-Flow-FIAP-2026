@@ -1,0 +1,18 @@
+# Product Spec: JOVI-116 — CI gates, Pages deploy and recruiter README
+
+## Summary
+Main CI has failed since 2026-11-03 on Stylelint, and the Pages deploy depends on lint, so the public site stayed on the 2026-08-31 build. This task makes main green, adds the mobile audit and a Lighthouse mobile budget as permanent gates, and rewrites the README for a recruiter audience. There is no change to app behavior.
+
+## Goals & Non-Goals
+- **Goals:** Stylelint clean; `npm test` (mobile audit) and a Lighthouse mobile budget run in CI and gate the deploy; the deployed page equals `src/poc/index.html`; Dependabot PRs #39 and #41 superseded; English README with a phone GIF, live link and run instructions.
+- **Non-Goals:** removing the RM from history or documents (LAF-75); publishing the evaluated-version tag (kept local because the tagged tree still contains the RM).
+
+## Invariants
+1. Deploy `needs` lint, mobile-audit, lighthouse and gitleaks.
+2. Budget: performance, accessibility, best-practices >= 90; FCP <= 2 s; LCP <= 2.5 s; TBT <= 200 ms; CLS <= 0.1; total transferred < 150 KB (architecture limit).
+3. README claims only what the app does.
+
+## Success Criteria
+- CI green on the PR and on main; budget validator rejects each regression on its own (`npm run test:budget`).
+- Evaluated-version tag `sprint-2-avaliada` points at 1b954dc (last Sprint 2 commit, created before any change here); it stays local and is not evidence of what was submitted by itself.
+- After merge: main CI and deploy succeed and the public HTML equals the committed `src/poc/index.html` (checked by the crew).

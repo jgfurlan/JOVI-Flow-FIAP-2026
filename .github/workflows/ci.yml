@@ -19,7 +19,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 22
 
       - name: Install linters
         run: |
@@ -54,7 +54,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 22
 
       - name: Install project deps (with Chrome for Testing)
         run: npm ci
@@ -71,7 +71,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 22
 
       - name: Install project deps (with Chrome for Testing)
         run: npm ci
@@ -84,13 +84,16 @@ jobs:
           SERVER_PID=$!
           trap 'kill $SERVER_PID' EXIT
           sleep 1
-          npx --yes lighthouse@12 http://localhost:4173/ \
+          npx lighthouse http://localhost:4173/ \
             --chrome-flags="--headless=new --no-sandbox" \
             --only-categories=performance,accessibility,best-practices \
             --output=json --output-path=lighthouse-report.json --quiet
 
+      - name: Budget validator self-test
+        run: npm run test:budget
+
       - name: Enforce budget
-        run: npm run lighthouse
+        run: npm run lighthouse:budget
 
   # ── Security Scan ──────────────────────────────────────
   sast:
