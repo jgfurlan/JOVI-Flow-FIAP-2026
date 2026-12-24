@@ -34,7 +34,8 @@ Requirements: Node.js 22.12 or newer.
 ```bash
 git clone https://github.com/jgfurlan/JOVI-Flow-FIAP-2026.git
 cd JOVI-Flow-FIAP-2026
-npm ci                          # also downloads Chrome for Testing for the audit
+npm ci
+npx puppeteer browsers install chrome   # Chrome for Testing, used by the audit (newer npm skips the install script)
 npx http-server src/poc -p 8080 # or: python3 -m http.server 8080 --directory src/poc
 ```
 
