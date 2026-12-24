@@ -13,3 +13,4 @@ node_modules/
 tools/tailwindcss
 tools/tailwindcss-*
 dist/
+lighthouse-report.json

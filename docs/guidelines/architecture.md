@@ -5,7 +5,7 @@
 - **Styling:** **Tailwind CSS v4** (hybrid). `src/poc/css/input.css` is the source
   (`@import "tailwindcss"` + `@theme` tokens + `@layer components` for signature effects);
   `src/poc/css/jovi.css` is the **generated, committed, shipped** stylesheet — rebuild with
-  `npm run css` (pinned `@tailwindcss/cli@4.3.3`). Bootstrap was removed (JOVI-108).
+  `npm run css` (CLI version pinned in `package.json`). Bootstrap was removed (JOVI-108).
 - **Database:** IndexedDB (stored locally under DB name `JOVIFlowDB`).
 - **Communication:** Local device browser APIs (getUserMedia, Clipboard, Vibration).
 

@@ -19,7 +19,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 22
 
       - name: Install linters
         run: |
@@ -45,6 +45,56 @@ jobs:
           git diff --exit-code -- src/poc/css/jovi.css \
             || (echo "::error::src/poc/css/jovi.css is stale — run 'npm run css' and commit" && exit 1)
 
+  # ── Mobile audit (Puppeteer, 3 viewports, offline, touch targets) ──
+  mobile-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Install project deps (with Chrome for Testing)
+        run: npm ci
+
+      - name: Mobile QA audit
+        run: npm test
+
+  # ── Lighthouse mobile budget ───────────────────────────
+  lighthouse:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Install project deps (with Chrome for Testing)
+        run: npm ci
+
+      - name: Run Lighthouse (mobile preset) against the served PoC
+        run: |
+          CHROME_PATH="$(node -e "console.log(require('puppeteer').executablePath())")"
+          export CHROME_PATH
+          python3 -m http.server 4173 --directory src/poc >/dev/null 2>&1 &
+          SERVER_PID=$!
+          trap 'kill $SERVER_PID' EXIT
+          sleep 1
+          npx lighthouse http://localhost:4173/ \
+            --chrome-flags="--headless=new --no-sandbox" \
+            --only-categories=performance,accessibility,best-practices \
+            --output=json --output-path=lighthouse-report.json --quiet
+
+      - name: Budget validator self-test
+        run: npm run test:budget
+
+      - name: Enforce budget
+        run: npm run lighthouse:budget
+
   # ── Security Scan ──────────────────────────────────────
   sast:
     runs-on: ubuntu-latest
@@ -60,7 +110,7 @@ jobs:
 
   # ── Deploy POC to GitHub Pages ──────────────────────────
   deploy:
-    needs: [lint, sast]
+    needs: [lint, mobile-audit, lighthouse, sast]
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: ubuntu-latest
     # One Pages deploy at a time. Queue extra pushes instead of racing them;
