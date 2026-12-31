@@ -15,6 +15,7 @@
   "devDependencies": {
     "@fontsource/poppins": "^5.3.0",
     "@tailwindcss/cli": "4.3.5",
+    "axe-core": "^4.14.1",
     "lighthouse": "^12.8.2",
     "puppeteer": "^25.18.1"
   },
