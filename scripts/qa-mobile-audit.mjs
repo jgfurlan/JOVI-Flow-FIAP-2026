@@ -71,7 +71,7 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 function installRecorders() {
     const audit = {
         shares: [], opened: [], downloads: [], clipboard: [],
-        touches: 0, sheetsClosed: 0, shareAvailable: true, cameraAskedAt: null, splashEnd: null, focusQueue: null
+        touches: 0, sheetsClosed: 0, shareAvailable: true, cameraAsked: null, focusQueue: null
     };
     window.__audit = audit;
 
@@ -101,8 +101,16 @@ function installRecorders() {
     const media = navigator.mediaDevices;
     if (media && media.getUserMedia) {
         const real = media.getUserMedia.bind(media);
+        // Read at the request itself: a clock would tell a slow machine from a late request
+        // only by a margin, and the brand has two ways out (its animation, a timer).
         media.getUserMedia = constraints => {
-            if (audit.cameraAskedAt === null) audit.cameraAskedAt = performance.now();
+            if (audit.cameraAsked === null) {
+                audit.cameraAsked = {
+                    at: Math.round(performance.now()),
+                    pageState: document.readyState,
+                    brandDisplay: getComputedStyle(document.getElementById('splash')).display
+                };
+            }
             return real(constraints);
         };
     }
@@ -116,9 +124,6 @@ function installRecorders() {
     }, true);
     document.addEventListener('close', () => {
         audit.sheetsClosed++;
-    }, true);
-    document.addEventListener('animationend', event => {
-        if (event.target.id === 'splash') audit.splashEnd = { at: performance.now(), elapsed: event.elapsedTime };
     }, true);
 }
 
@@ -487,18 +492,33 @@ const SECTIONS = {
 
     async opening(browser) {
         const page = await openApp(browser);
-        const state = await audit(page);
-        const duration = await page.$eval('#splash', splash => getComputedStyle(splash).animationDuration);
+        const { cameraAsked } = await audit(page);
 
-        check('P1', state.splashEnd !== null && state.splashEnd.elapsed <= 0.4, 'Marca da abertura dura no máximo 400 ms', `animação de ${duration}, terminou em ${state.splashEnd?.elapsed}s`);
         check(
             'P1',
-            state.cameraAskedAt !== null && state.splashEnd !== null && state.cameraAskedAt < state.splashEnd.at,
-            'Câmera é pedida antes de a marca sair',
-            `câmera em ${Math.round(state.cameraAskedAt)} ms, marca saiu em ${Math.round(state.splashEnd?.at)} ms`
+            cameraAsked !== null && cameraAsked.pageState !== 'complete' && cameraAsked.brandDisplay !== 'none',
+            'Câmera é pedida com a página, enquanto a marca ainda está na tela',
+            cameraAsked ? `pedida em ${cameraAsked.at} ms, página ${cameraAsked.pageState}, marca com display ${cameraAsked.brandDisplay}` : 'câmera nunca pedida'
         );
         const leftover = await page.$eval('#splash', splash => getComputedStyle(splash).display);
         check('P1', leftover === 'none', 'Marca some da tela depois da abertura', `display: ${leftover}`);
+
+        // The brand's own timeline is read, not a stopwatch: showing it again restarts its
+        // animation, and finishing that puts it where 400 ms of a free machine would.
+        const brand = await page.$eval('#splash', splash => {
+            splash.classList.remove('d-none');
+            const [animation] = splash.getAnimations();
+            if (!animation) return null;
+            const endsAt = animation.effect.getComputedTiming().endTime;
+            animation.finish();
+            return { endsAt, opacity: getComputedStyle(splash).opacity };
+        });
+        check(
+            'P1',
+            brand !== null && brand.endsAt <= 400 && brand.opacity === '0',
+            'Marca da abertura dura no máximo 400 ms',
+            brand ? `termina em ${brand.endsAt} ms com opacidade ${brand.opacity}` : 'marca sem animação'
+        );
     },
 
     async camera(browser) {
