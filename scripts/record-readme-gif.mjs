@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * Records the README phone demo (JOVI-116): splash -> capture x3 -> gallery ->
- * detail -> tag. Frames come from headless Chrome emulating a phone; ffmpeg
- * turns them into assets/readme/jovi-flow-demo.gif.
+ * Records the README phone demo (JOVI-116, flow of JOVI-117): camera -> apply the
+ * suggested Aura Light -> capture x3 -> gallery -> share -> photo -> tag. Frames come from
+ * headless Chrome emulating a phone; ffmpeg turns them into assets/readme/jovi-flow-demo.gif.
  * Usage: node scripts/record-readme-gif.mjs   (needs ffmpeg on PATH)
  */
 import puppeteer from 'puppeteer';
@@ -26,7 +26,7 @@ try {
     mkdirSync(path.dirname(out), { recursive: true });
     browser = await puppeteer.launch({
         headless: 'new',
-        args: ['--no-sandbox', '--allow-file-access-from-files']
+        args: ['--no-sandbox', '--allow-file-access-from-files', '--disable-gpu']
     });
     const page = await browser.newPage();
     await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
@@ -41,6 +41,12 @@ try {
         } catch { res.statusCode = 404; res.end(); }
     }).listen(0, '127.0.0.1');
     await once(server, 'listening');
+    // Headless Chrome has no share sheet to record and must not open a tab, so the app takes
+    // the path of a browser without the Web Share API.
+    await page.evaluateOnNewDocument(() => {
+        Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
+        window.open = () => null;
+    });
     await page.goto(`http://127.0.0.1:${server.address().port}/`, { waitUntil: 'load' });
 
     const snap = async (count = 1) => {
@@ -51,25 +57,33 @@ try {
     };
     const wait = ms => new Promise(r => setTimeout(r, ms));
 
-    await snap(8);                                   // splash
-    await page.click('#screen-splash');
-    await wait(1500);
-    await snap(8);                                   // camera (demo feed)
+    await snap(3);                                   // opening brand
+    await wait(1200);
+    await snap(6);                                   // camera (demo feed) with its suggestion
+    await page.click('#btn-apply-suggestion');
+    await snap(6);                                   // Aura Light set in one touch
     for (let i = 0; i < 3; i++) {
         await page.click('#btn-capture');
-        await snap(6);
+        await snap(5);
+        if (i < 2) {
+            await page.click('#btn-switch-camera');  // next demo scene
+            await snap(3);
+        }
     }
     await page.click('#btn-gallery-thumb');
     await wait(600);
     await snap(10);                                  // gallery
-    await page.click('.gallery-item:not(.stat-card)');
+    await page.click('#gallery-dock [data-platform="whatsapp"]');
+    await snap(8);                                   // third touch: share
+    await wait(2400);                                // its notice lasts 3 s and would follow into the photo
+    await page.click('.gallery-item[data-id]');
     await wait(600);
-    await snap(8);                                   // detail
+    await snap(8);                                   // photo
     await page.click('#btn-add-tag');
-    await wait(400);
+    await wait(500);
     await snap(5);
     await page.click('.btn-tag-preset[data-tag="Retrato"]');
-    await wait(600);
+    await wait(300);
     await snap(10);
 
     execFileSync('ffmpeg', [

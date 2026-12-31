@@ -6,8 +6,13 @@ Deliverable = one ZIP uploaded to the FIAP platform (`src/poc/`) + a `.pdf` pres
 Grading: 15 pts code (funcionalidade + correct HTML/CSS/JS/Bootstrap-or-Tailwind), 5 pts presentation.
 
 ## Active Implementation
-- **Current Task:** Sprint 2 Deliverables Ready & Fully Verified (Código em ZIP + Apresentação em PDF + MER Multi-store funcional).
+- **Current Task:** Post-submission polish. The Sprint 2 deliverables (ZIP + PDF) were delivered and stay as evaluated; `main` keeps publishing the live demo.
 - **Status:**
+  - `JOVI-117` **implemented** on branch `JOVI-117-redesenho-aura`, verification passing
+    ("Aura" interface redesign: dark camera with one glass deck, visible Aura Light slider and presets, three-touch
+    share from the gallery dock, sheets for sharing and tagging, delete with undo, light and dark themes, SVG icons;
+    stack, data model and offline budget unchanged; audit grown from 29 to 144 assertions, with axe-core on five views).
+    Spec: `docs/specs/JOVI-117-redesenho-aura/`.
   - `JOVI-115` **implemented** on branch `JOVI-115-real-functionality-pass`, verification passing
     (IndexedDB v2 com stores relacionais `midia` e `metadados`, exclusão em cascata atômica, modo de seleção na galeria,
     sistema de tags persistente, screen flash overlay visual, download direto de foto e miniatura inicial persistida).
@@ -36,6 +41,7 @@ Grading: 15 pts code (funcionalidade + correct HTML/CSS/JS/Bootstrap-or-Tailwind
 - ✅ JOVI-114 Mobile-First QA & Audit Pass (automated headless test across 360/390/428px, touch targets ≥ 48px, zero overflow, <200ms budget).
 - ✅ JOVI-113 Sprint 2 Presentation Document (10-slide PDF & Markdown in PT-BR).
 - ✅ JOVI-115 Implementação Real do MER, Seleção na Galeria, Tags, Screen Flash e Download Direto.
+- ✅ JOVI-117 Redesenho "Aura" da interface (câmera escura com deck de vidro, régua da Aura Light, 3 toques reais, folhas, Desfazer, temas claro e escuro).
 
 ## Historical Decisions
 - **2026-04-16:** Standardized on Bootstrap 5.3.3 + Vanilla JS to eliminate bundle overhead.
@@ -56,6 +62,7 @@ Grading: 15 pts code (funcionalidade + correct HTML/CSS/JS/Bootstrap-or-Tailwind
 - **2026-09-07:** `JOVI-112` implemented — added contextual suggestion pill (reactive to Aura temperature), performance latency badge (<50ms feedback on capture), and gallery recommendation banner + shimmer skeletons.
 - **2026-09-09:** `JOVI-114` implemented — automated headless testing suite with Puppeteer across viewports 360/390/428px, touch targets raised to min 48x48px, zoom lock removed in viewport meta, and capture latency benchmarked at 16-19ms (<200ms budget).
 - **2026-09-09:** `JOVI-113` implemented — Sprint 2 presentation deck structured in PT-BR (`docs/apresentacao-sprint2.md`) and compiled into a 10-slide A4 landscape PDF (`docs/jovi-flow-sprint2-apresentacao.pdf`) with team members, RMs, business needs mapping, MER, architecture and QA evidence.
+- **2026-12-30:** `JOVI-117` implemented — "Aura" interface redesign after the Sprint 2 submission. **Decided:** theme follows the device (no in-app switch) with the camera always dark; the Aura Light moves from a hidden shutter drag to a visible slider with presets; sharing from the gallery acts in one touch on the newest photo, which makes the three-touch promise true (it took five); notices live in one status row per screen instead of a floating toast; the unmeasured "Bateria: +35%" tile gives way to measured average sharpness and last capture time; `aria-label` only on icon-only controls. **Found on the way:** the compiled stylesheet had lost the unprefixed `backdrop-filter` (the prefixed declaration must come first in `input.css`), so the glass never blurred in Chrome.
 
 ## Feature Queue (ClickUp Tasks)
 1. ~~`JOVI-108` Tailwind v4 hybrid + Liquid Glass foundation + zero external requests.~~ **DONE 2026-08-31** (branch `JOVI-108-tailwind-liquidglass-foundation`).
@@ -65,6 +72,7 @@ Grading: 15 pts code (funcionalidade + correct HTML/CSS/JS/Bootstrap-or-Tailwind
 5. ~~`JOVI-112` Rubric features: "sugestões automáticas de uso" + "feedback visual de performance" (skeleton screens).~~ **DONE 2026-09-07** (branch `JOVI-112-smart-suggestions-performance-feedback`).
 6. ~~`JOVI-114` Mobile-first QA pass 360/390/428 px; `prefers-reduced-motion`; drop `user-scalable=no`; local Lighthouse vs the <200ms claim.~~ **DONE 2026-09-09** (branch `JOVI-114-mobile-first-qa-audit`).
 7. ~~`JOVI-113` Sprint 2 presentation `.pdf` — team names + RMs, feature→need mapping, data model.~~ **DONE 2026-09-09** (branch `JOVI-113-sprint2-presentation-document`).
+8. ~~`JOVI-117` "Aura" interface redesign with the challenge requirements kept.~~ **DONE 2026-12-30** (branch `JOVI-117-redesenho-aura`).
 
 ### Post-submission (after 2026-09-21)
 - `JOVI-115` (proposed) Add `node --test` runner + tests for pure helpers (Kelvin→RGB, Laplacian sharpness, `formatDate`); extract those helpers out of `app.js`.
