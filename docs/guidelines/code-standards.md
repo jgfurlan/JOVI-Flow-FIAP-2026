@@ -28,7 +28,7 @@ The LLM is the primary consumer of this codebase. Optimize for searchability and
 3. **No "Magic" Strings:** Use constants or Enums for CSS classes, IndexedDB store names, and UI routes.
 
 ## Code Compliance
-- **HTML:** Semantic tags (`<section>`, `<header>`, `<footer>`, `<video>`). All buttons must have `aria-label`.
+- **HTML:** Semantic tags (`<section>`, `<header>`, `<footer>`, `<video>`). One `<main>`, every screen and sheet a named region with its own title. A button's accessible name contains its visible text; use `aria-label` only on icon-only buttons (a label that differs from the visible text fails WCAG 2.5.3). Icons come from the inline SVG sprite, never emoji.
 - **CSS:** Use custom properties (variables) defined in `:root`. Strict adherence to the 4pt grid system.
 - **JavaScript:** Vanilla ES6 modules. No jQuery or complex framework abstractions. Keep code decoupled (e.g., separate camera logic from IndexedDB logic).
 

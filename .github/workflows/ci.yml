@@ -76,7 +76,9 @@ jobs:
       - name: Install project deps (with Chrome for Testing)
         run: npm ci
 
-      - name: Run Lighthouse (mobile preset) against the served PoC
+      # A fresh runner starts the browser cold, and the first run then reads the machine
+      # more than the page. The budget is read from the middle run of three.
+      - name: Run Lighthouse (mobile preset) three times against the served PoC
         run: |
           CHROME_PATH="$(node -e "console.log(require('puppeteer').executablePath())")"
           export CHROME_PATH
@@ -84,10 +86,12 @@ jobs:
           SERVER_PID=$!
           trap 'kill $SERVER_PID' EXIT
           sleep 1
-          npx lighthouse http://localhost:4173/ \
-            --chrome-flags="--headless=new --no-sandbox" \
-            --only-categories=performance,accessibility,best-practices \
-            --output=json --output-path=lighthouse-report.json --quiet
+          for run in 1 2 3; do
+            npx lighthouse http://localhost:4173/ \
+              --chrome-flags="--headless=new --no-sandbox" \
+              --only-categories=performance,accessibility,best-practices \
+              --output=json --output-path="lighthouse-report-$run.json" --quiet
+          done
 
       - name: Budget validator self-test
         run: npm run test:budget

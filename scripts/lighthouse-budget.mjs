@@ -11,7 +11,8 @@
  * (docs/guidelines/architecture.md: "Total transferred budget < 150 KB"); 150,000
  * bytes fails.
  *
- * Usage: node scripts/lighthouse-budget.mjs <report.json>
+ * Usage: node scripts/lighthouse-budget.mjs <report.json> [<report.json> ...]
+ *        With several reports the budget is read from the middle one (see medianRun).
  */
 import { readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -47,21 +48,65 @@ export function evaluate(report) {
     return { lines, failures };
 }
 
+/**
+ * The report the budget is read from: the middle one by performance score. A fresh
+ * runner starts the browser cold and the first run then reads the machine, not the
+ * page: first runs of one page read performance from 73 to 98, while every run that
+ * followed a first one in the same job read 100. Only the order by score decides, so a
+ * page that is slow on two runs of three still fails.
+ */
+export function medianRun(reports) {
+    const score = report => report.categories?.performance?.score ?? 0;
+    const byScore = [...reports].sort((a, b) => score(a) - score(b));
+    return byScore[Math.floor((byScore.length - 1) / 2)];
+}
+
+/**
+ * Lines that say where the main thread's time went. The report itself stays on the
+ * runner, and a blocking-time reading cannot be reproduced on a faster machine, so the
+ * log has to carry what explains it.
+ */
+export function breakdown(report) {
+    const items = id => report.audits?.[id]?.details?.items ?? [];
+    const ms = value => `${Math.round(value)} ms`;
+    const metrics = items('metrics')[0] ?? {};
+    const totals = items('diagnostics')[0] ?? {};
+    return [
+        `interactive at ${ms(metrics.interactive)}, speed index ${ms(metrics.speedIndex)}, first paint seen at ${ms(metrics.observedFirstContentfulPaint)}, trace of ${ms(metrics.observedTraceEnd)}`,
+        `tasks: ${totals.numTasks} in ${ms(totals.totalTaskTime)} unthrottled, ${totals.numTasksOver50ms} above 50 ms`,
+        `main thread (throttled): ${items('mainthread-work-breakdown').map(item => `${item.group} ${ms(item.duration)}`).join(', ')}`,
+        `scripts (throttled): ${items('bootup-time').map(item => `${item.url.split('/').pop() || '/'} ${ms(item.total)} (run ${ms(item.scripting)})`).join(', ')}`,
+        `long tasks (throttled): ${items('long-tasks').map(item => `${ms(item.duration)} at ${ms(item.startTime)}`).join(', ') || 'none'}`
+    ];
+}
+
 // Canonical paths: a symlinked invocation must not silently skip the gate.
 const isCli = process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
 if (isCli) {
-    const reportPath = process.argv[2];
-    if (!reportPath) {
-        console.error('Usage: node scripts/lighthouse-budget.mjs <report.json>');
+    const reportPaths = process.argv.slice(2);
+    if (!reportPaths.length) {
+        console.error('Usage: node scripts/lighthouse-budget.mjs <report.json> [<report.json> ...]');
         process.exit(2);
     }
-    const report = JSON.parse(readFileSync(reportPath, 'utf8'));
-    if (report.configSettings?.formFactor !== 'mobile') {
-        console.error(`Report is not a mobile run (formFactor=${report.configSettings?.formFactor}).`);
-        process.exit(2);
+    const reports = reportPaths.map(reportPath => JSON.parse(readFileSync(reportPath, 'utf8')));
+    for (const report of reports) {
+        if (report.configSettings?.formFactor !== 'mobile') {
+            console.error(`Report is not a mobile run (formFactor=${report.configSettings?.formFactor}).`);
+            process.exit(2);
+        }
+    }
+    const report = medianRun(reports);
+    if (reports.length > 1) {
+        reports.forEach((run, index) => {
+            const performance = Math.round((run.categories?.performance?.score ?? 0) * 100);
+            const blocking = Math.round(run.audits?.['total-blocking-time']?.numericValue ?? NaN);
+            console.log(`run ${index + 1}: performance ${performance}, total blocking time ${blocking} ms${run === report ? ' (read for the budget)' : ''}`);
+        });
+        console.log('');
     }
     const { lines, failures } = evaluate(report);
     console.log(lines.join('\n'));
+    console.log(`\n${breakdown(report).join('\n')}`);
     if (failures.length) {
         console.error(`\nLighthouse mobile budget exceeded: ${failures.join(', ')}`);
         process.exit(1);

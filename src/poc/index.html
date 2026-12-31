@@ -3,189 +3,236 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#0A3DFF">
+    <meta name="description" content="JOVI Flow: câmera web em 3 toques. Capture com a Aura Light, veja a foto mais nítida na galeria bento e compartilhe, tudo offline no navegador.">
+    <meta name="theme-color" content="#07090f">
     <title>JOVI Flow – 3 Toques</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ffd600'/%3E%3Ccircle cx='16' cy='16' r='8' fill='%230a3dff'/%3E%3C/svg%3E">
     <link rel="preload" href="assets/fonts/poppins-400.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="assets/fonts/poppins-600.woff2" as="font" type="font/woff2" crossorigin>
-    <link href="css/jovi.css?v=10" rel="stylesheet">
+    <link href="css/jovi.css?v=11" rel="stylesheet">
 </head>
 <body>
-    <div id="app">
-        <!-- Screen 1: Splash -->
-        <section id="screen-splash" class="screen screen-splash active">
-            <div class="splash-content">
-                <div class="logo-container">
-                    <div class="logo-icon"></div>
-                    <h1 class="brand">JOVI</h1>
-                    <p class="tagline">Flow</p>
-                </div>
-                <div class="loading-indicator">
-                    <div class="spinner"></div>
-                </div>
-                <p class="splash-hint">Toque para começar</p>
-            </div>
-        </section>
+    <!-- Icon sprite: single-stroke 24px glyphs, referenced with <use href="#i-name"> -->
+    <svg class="d-none" width="0" height="0" aria-hidden="true">
+        <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+        <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></symbol>
+        <symbol id="i-flip" viewBox="0 0 24 24"><path d="M4 9a8 8 0 0 1 14-3l2 2M20 15a8 8 0 0 1-14 3l-2-2M20 4v4h-4M4 20v-4h4"/></symbol>
+        <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM19 16v4M17 18h4"/></symbol>
+        <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8zM7.5 8.5h.01"/></symbol>
+        <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></symbol>
+        <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M5 13v6h14v-6"/></symbol>
+        <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 20h14"/></symbol>
+        <symbol id="i-copy" viewBox="0 0 24 24"><path d="M10 8h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1zM15 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h4"/></symbol>
+        <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+        <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></symbol>
+        <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 20l1.4-4.4A8 8 0 1 1 8.6 19z"/></symbol>
+        <symbol id="i-insta" viewBox="0 0 24 24"><path d="M8 4h8a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V8a4 4 0 0 1 4-4zM12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8zM16.6 7.4h.01"/></symbol>
+        <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+        <symbol id="i-cam" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z"/></symbol>
+    </svg>
 
-        <!-- Screen 2: Camera -->
-        <section id="screen-camera" class="screen screen-camera">
+    <main id="app">
+        <!-- Opening: the brand, for at most 400 ms, on top of a camera that is already starting -->
+        <div id="splash" class="splash" aria-hidden="true">
+            <span class="splash-brand">JOVI</span>
+            <span class="splash-tagline">Flow</span>
+        </div>
+
+        <!-- Screen 1: Camera (always dark) -->
+        <section id="screen-camera" class="screen screen-camera active" aria-labelledby="camera-title">
+            <h1 id="camera-title" class="visually-hidden" tabindex="-1">JOVI Flow – Câmera</h1>
             <div class="camera-viewfinder">
                 <video id="camera-preview" autoplay playsinline muted></video>
                 <canvas id="camera-canvas" class="d-none"></canvas>
                 <canvas id="demo-feed" class="d-none" aria-hidden="true"></canvas>
-                <div id="demo-badge" class="demo-badge d-none" role="status" aria-label="Pré-visualização simulada — câmera indisponível">MODO DEMO</div>
+                <div id="camera-overlay" class="camera-overlay"></div>
+                <div class="reticle"></div>
                 <div id="screen-flash" class="screen-flash-overlay d-none" aria-hidden="true"></div>
-                <div id="camera-overlay" class="camera-overlay">
-                    <div class="aura-light-effect"></div>
-                </div>
             </div>
-            <div class="camera-controls">
-                <div class="top-bar">
-                    <button id="btn-flash" class="btn-icon" aria-label="Alternar Flash">
-                        <span class="icon-flash">⚡</span>
-                    </button>
-                    <div class="flex items-center gap-2">
-                        <span class="fps-counter" id="fps-counter">-- FPS</span>
-                        <div id="performance-spark" class="performance-spark ready" aria-label="Indicador IA Inteligente" title="IA Status"></div>
-                        <span id="perf-latency-badge" class="perf-latency-badge d-none" aria-live="polite">⚡ 18ms</span>
-                    </div>
-                    <button id="btn-settings" class="btn-icon" aria-label="Configurações e alternar modo demo">
-                        <span class="icon-settings">⚙️</span>
-                    </button>
+
+            <div class="camera-top flex items-center justify-between">
+                <button id="btn-mode" type="button" class="glass mode-chip">
+                    <span id="mode-spark" class="spark"></span>
+                    <span id="mode-label">Demo</span>
+                    <span id="mode-hint" class="visually-hidden">. Usar a câmera</span>
+                </button>
+                <button id="btn-flash" type="button" class="glass btn-icon" aria-pressed="false" aria-label="Flash">
+                    <svg aria-hidden="true" class="ic"><use href="#i-bolt"/></svg>
+                </button>
+            </div>
+
+            <div class="glass suggestion">
+                <svg aria-hidden="true" class="ic ic-sm text-jovi-yellow"><use href="#i-spark"/></svg>
+                <span id="camera-suggestion-text">Medindo a luz</span>
+                <button id="btn-apply-suggestion" type="button" class="hit d-none">
+                    <span class="apply-pill">Aplicar<span id="apply-target" class="visually-hidden"></span></span>
+                </button>
+            </div>
+
+            <div class="glass deck flex flex-col gap-3">
+                <div class="status-slot status-slot-camera" data-status-slot>
+                    <div id="status" class="toast" role="status"></div>
                 </div>
-                <div class="suggestion-container flex justify-center pointer-events-auto">
-                    <button id="camera-suggestion" class="camera-suggestion-pill" role="status" aria-live="polite" aria-label="Sugestão automática de uso. Toque para aplicar.">
-                        <span class="suggestion-icon" id="camera-suggestion-icon">💡</span>
-                        <span class="suggestion-text" id="camera-suggestion-text">Sugestão: Luz Natural equilibrada</span>
-                    </button>
+                <div class="flex items-baseline justify-between text-[0.8125rem]">
+                    <label for="aura-range" class="text-white/85">Aura Light</label>
+                    <output id="aura-readout" for="aura-range" class="font-semibold tabular-nums">5000 K · Natural</output>
                 </div>
-                <div class="retry-camera-container flex justify-center pointer-events-auto">
-                    <button id="btn-retry-camera" class="btn-outline d-none" aria-label="Tentar acessar a câmera real">Tentar câmera real</button>
+                <input id="aura-range" class="aura-range" type="range" min="2000" max="10000" step="100" value="5000">
+                <div class="grid grid-cols-3 gap-2" role="group" aria-label="Atalhos da Aura Light">
+                    <button type="button" class="aura-preset" data-kelvin="3000" aria-pressed="false">Quente</button>
+                    <button type="button" class="aura-preset" data-kelvin="5000" aria-pressed="true">Natural</button>
+                    <button type="button" class="aura-preset" data-kelvin="6500" aria-pressed="false">Fria</button>
                 </div>
-                <div class="bottom-bar">
-                    <button id="btn-gallery-thumb" class="btn-gallery-thumb" aria-label="Ver galeria">
-                        <div class="thumbnail-placeholder"></div>
+                <div class="grid grid-cols-[1fr_auto_1fr] items-center px-2 pt-1">
+                    <button id="btn-gallery-thumb" type="button" class="btn-gallery-thumb justify-self-start" aria-label="Abrir a galeria, 0 fotos">
+                        <img id="gallery-thumb-image" class="d-none" src="data:," alt="" width="56" height="56">
+                        <span id="gallery-thumb-count" class="thumb-count d-none">0</span>
                     </button>
-                    <div class="capture-area">
-                        <button id="btn-capture" class="btn-capture" aria-label="Capturar foto e ajustar iluminação">
-                            <span class="capture-ring"></span>
-                            <span class="capture-button"></span>
-                        </button>
-                    </div>
-                    <button id="btn-switch-camera" class="btn-icon btn-switch" aria-label="Trocar câmera">
-                        <span class="icon-switch">🔄</span>
+                    <button id="btn-capture" type="button" class="btn-capture" aria-label="Capturar foto">
+                        <span class="capture-button"></span>
+                    </button>
+                    <button id="btn-switch-camera" type="button" class="btn-icon btn-switch justify-self-end" aria-label="Trocar câmera">
+                        <svg aria-hidden="true" class="ic"><use href="#i-flip"/></svg>
                     </button>
                 </div>
             </div>
         </section>
 
-        <!-- Screen 3: Gallery -->
-        <section id="screen-gallery" class="screen screen-gallery">
-            <header class="gallery-header">
-                <button id="btn-back-camera" class="btn-icon" aria-label="Voltar para a câmera">
-                    <span class="icon-back">◀</span>
+        <!-- Screen 2: Gallery -->
+        <section id="screen-gallery" class="screen screen-gallery" aria-labelledby="gallery-title">
+            <header class="bar">
+                <button id="btn-back-camera" type="button" class="btn-icon btn-flat" aria-label="Voltar para a câmera">
+                    <svg aria-hidden="true" class="ic"><use href="#i-back"/></svg>
                 </button>
-                <h2>Galeria Bento</h2>
-                <button id="btn-select" class="btn-text" aria-label="Selecionar fotos">Selecionar</button>
+                <div class="bar-title">
+                    <h1 id="gallery-title" tabindex="-1">Galeria</h1>
+                    <p id="gallery-count">0 fotos neste aparelho</p>
+                </div>
+                <button id="btn-select" type="button" class="btn-text">Selecionar</button>
             </header>
-            <div id="gallery-suggestion" class="gallery-suggestion-banner d-none" role="status" aria-label="Recomendação inteligente de compartilhamento">
-                <span class="suggestion-icon">✨</span>
-                <span id="gallery-suggestion-text" class="suggestion-text">Sugestão: Foto destacada possui máxima nitidez. Toque para ver detalhes.</span>
-            </div>
-            <div id="gallery-grid" class="gallery-grid">
-                <div class="gallery-empty" id="gallery-empty">
-                    <span class="icon-empty">📷</span>
-                    <p>Nenhuma foto ainda</p>
-                    <button id="btn-goto-camera" class="btn btn-primary">Tirar primeira foto</button>
+            <div class="screen-body">
+                <div id="gallery-filters" class="chips" role="group" aria-label="Filtrar por tag"></div>
+                <button id="gallery-best" type="button" class="best-card d-none">
+                    <svg aria-hidden="true" class="ic text-link"><use href="#i-spark"/></svg>
+                    <span class="flex-1"><b class="font-semibold">Melhor foto</b> nitidez <span id="gallery-best-score"></span></span>
+                    <b class="font-semibold text-link">Ver</b>
+                </button>
+                <div id="gallery-grid" class="gallery-grid">
+                    <div class="gallery-empty" id="gallery-empty">
+                        <svg aria-hidden="true" class="ic ic-xl"><use href="#i-cam"/></svg>
+                        <p>Nenhuma foto ainda</p>
+                        <button id="btn-goto-camera" type="button" class="btn btn-primary">Tirar primeira foto</button>
+                    </div>
                 </div>
             </div>
-            <footer class="gallery-footer" id="gallery-footer">
-                <button id="btn-share" class="btn btn-primary btn-share" disabled aria-label="Compartilhar selecionadas">
-                    Compartilhar
-                </button>
-            </footer>
-        </section>
-
-        <!-- Screen 4: Detail -->
-        <section id="screen-detail" class="screen screen-detail">
-            <header class="detail-header">
-                <button id="btn-back-gallery" class="btn-icon" aria-label="Voltar para galeria">
-                    <span class="icon-back">◀</span>
-                </button>
-                <span id="detail-date" class="detail-date"></span>
-                <button id="btn-delete" class="btn-icon btn-delete" aria-label="Excluir foto">
-                    <span class="icon-delete">🗑️</span>
-                </button>
-            </header>
-            <div class="detail-view">
-                <img id="detail-image" src="data:," alt="Foto detalhada">
-                <div id="detail-tags" class="detail-tags"></div>
-            </div>
-            <div class="detail-actions">
-                <button id="btn-add-tag" class="btn btn-outline" aria-label="Adicionar tag">
-                    <span class="icon-tag">🏷️</span> Adicionar Tag
-                </button>
-                <button id="btn-share-photo" class="btn btn-primary" aria-label="Compartilhar esta foto">
-                    Compartilhar
-                </button>
-            </div>
-
-            <!-- Tag Picker Modal -->
-            <div id="tag-picker-modal" class="tag-picker-modal d-none" role="dialog" aria-modal="true" aria-label="Escolher tag">
-                <div class="tag-picker-content">
-                    <div class="tag-picker-header">
-                        <h3>Adicionar Tag</h3>
-                        <button id="btn-close-tag-picker" class="btn-icon" aria-label="Fechar">✕</button>
-                    </div>
-                    <div class="tag-presets">
-                        <button class="btn-tag-preset" data-tag="Retrato">👤 Retrato</button>
-                        <button class="btn-tag-preset" data-tag="Noturno">🌙 Noturno</button>
-                        <button class="btn-tag-preset" data-tag="Produto">📦 Produto</button>
-                        <button class="btn-tag-preset" data-tag="Favorita">⭐ Favorita</button>
-                        <button class="btn-tag-preset" data-tag="Paisagem">🏞️ Paisagem</button>
-                    </div>
-                    <div class="tag-custom-input flex gap-2">
-                        <input type="text" id="input-custom-tag" placeholder="Nova tag..." maxlength="20" aria-label="Nome da tag">
-                        <button id="btn-save-custom-tag" class="btn btn-primary" aria-label="Salvar tag">Adicionar</button>
-                    </div>
+            <div class="status-slot" data-status-slot></div>
+            <div id="gallery-dock" class="dock d-none" role="group" aria-labelledby="dock-title">
+                <div class="flex items-center gap-2">
+                    <img id="dock-thumb" class="mini" src="data:," alt="" width="28" height="28">
+                    <b id="dock-title" class="text-sm font-semibold">Compartilhar</b>
+                    <span id="dock-target" class="text-[0.8125rem] text-muted">Foto mais recente</span>
+                </div>
+                <div class="share-targets">
+                    <button type="button" class="btn-share-option share-whatsapp" data-platform="whatsapp"><svg aria-hidden="true" class="ic"><use href="#i-chat"/></svg>WhatsApp</button>
+                    <button type="button" class="btn-share-option share-instagram" data-platform="instagram"><svg aria-hidden="true" class="ic"><use href="#i-insta"/></svg>Instagram</button>
+                    <button type="button" class="btn-share-option share-copy" data-platform="copy"><svg aria-hidden="true" class="ic"><use href="#i-copy"/></svg>Copiar</button>
+                    <button type="button" class="btn-share-option share-download" data-platform="download"><svg aria-hidden="true" class="ic"><use href="#i-down"/></svg>Baixar</button>
                 </div>
             </div>
         </section>
 
-        <!-- Screen 5: Share -->
-        <section id="screen-share" class="screen screen-share">
-            <header class="share-header">
-                <button id="btn-back-detail" class="btn-icon" aria-label="Voltar para detalhe">
-                    <span class="icon-back">◀</span>
+        <!-- Screen 3: Photo -->
+        <section id="screen-detail" class="screen screen-detail" aria-labelledby="detail-date">
+            <header class="bar">
+                <button id="btn-back-gallery" type="button" class="btn-icon btn-flat" aria-label="Voltar para a galeria">
+                    <svg aria-hidden="true" class="ic"><use href="#i-back"/></svg>
                 </button>
-                <h2>Compartilhar</h2>
+                <div class="bar-title">
+                    <h1 id="detail-date" tabindex="-1">Foto</h1>
+                    <p id="detail-position"></p>
+                </div>
+                <button id="btn-delete" type="button" class="btn-icon btn-flat" aria-label="Excluir foto">
+                    <svg aria-hidden="true" class="ic"><use href="#i-trash"/></svg>
+                </button>
             </header>
-            <div class="share-preview">
-                <img id="share-preview-image" src="data:," alt="Compartilhar visualização">
+            <div class="screen-body">
+                <div class="detail-view">
+                    <img id="detail-image" src="data:," alt="" width="180" height="240">
+                </div>
+                <dl class="grid grid-cols-2 gap-2">
+                    <div class="meta-card">
+                        <dt>Nitidez</dt>
+                        <dd><span id="detail-sharpness"></span><span class="meter" aria-hidden="true"><span id="detail-sharpness-bar"></span></span></dd>
+                    </div>
+                    <div class="meta-card">
+                        <dt>Aura Light</dt>
+                        <dd id="detail-aura"></dd>
+                    </div>
+                </dl>
+                <div class="flex flex-wrap items-center gap-x-2">
+                    <span id="detail-tags" class="contents"></span>
+                    <button id="btn-add-tag" type="button" class="hit">
+                        <span class="chip-face chip-dashed"><svg aria-hidden="true" class="ic ic-sm"><use href="#i-plus"/></svg>Tag</span>
+                    </button>
+                </div>
             </div>
-            <div class="share-options">
-                <button class="btn-share-option" data-platform="download" aria-label="Baixar foto no dispositivo">
-                    <span class="icon-download">📥</span>
-                    <span>Baixar</span>
-                </button>
-                <button class="btn-share-option" data-platform="whatsapp" aria-label="Compartilhar no WhatsApp">
-                    <span class="icon-whatsapp">💬</span>
-                    <span>WhatsApp</span>
-                </button>
-                <button class="btn-share-option" data-platform="instagram" aria-label="Compartilhar no Instagram">
-                    <span class="icon-instagram">📸</span>
-                    <span>Instagram</span>
-                </button>
-                <button class="btn-share-option" data-platform="copy" aria-label="Copiar link ou imagem da foto">
-                    <span class="icon-copy">📋</span>
-                    <span>Copiar</span>
+            <div class="status-slot" data-status-slot></div>
+            <div class="dock">
+                <button id="btn-share-photo" type="button" class="btn btn-primary w-full">
+                    <svg aria-hidden="true" class="ic"><use href="#i-share"/></svg>Compartilhar
                 </button>
             </div>
-            <div class="share-status" id="share-status"></div>
         </section>
-    </div>
+    </main>
 
-    <div id="toast-container" class="toast-container"></div>
+    <!-- Sheets: native modal dialogs (focus trap, Esc, focus back to the opener) -->
+    <dialog id="sheet-share" class="sheet" aria-labelledby="sheet-share-title">
+        <div class="sheet-grab" aria-hidden="true"></div>
+        <div class="flex items-center justify-between">
+            <h2 id="sheet-share-title" class="text-lg font-semibold">Compartilhar</h2>
+            <button type="button" class="btn-icon btn-flat" data-sheet-close aria-label="Fechar">
+                <svg aria-hidden="true" class="ic"><use href="#i-x"/></svg>
+            </button>
+        </div>
+        <div class="flex items-center gap-3">
+            <img id="share-preview-image" class="mini mini-lg" src="data:," alt="" width="52" height="52">
+            <p class="flex flex-col text-sm">
+                <b id="share-count" class="font-semibold">1 foto</b>
+                <span id="share-when" class="text-[0.8125rem] text-muted"></span>
+            </p>
+        </div>
+        <div class="share-targets share-targets-lg">
+            <button type="button" class="btn-share-option share-whatsapp" data-platform="whatsapp"><svg aria-hidden="true" class="ic"><use href="#i-chat"/></svg>WhatsApp</button>
+            <button type="button" class="btn-share-option share-instagram" data-platform="instagram"><svg aria-hidden="true" class="ic"><use href="#i-insta"/></svg>Instagram</button>
+            <button type="button" class="btn-share-option share-copy" data-platform="copy"><svg aria-hidden="true" class="ic"><use href="#i-copy"/></svg>Copiar</button>
+            <button type="button" class="btn-share-option share-download" data-platform="download"><svg aria-hidden="true" class="ic"><use href="#i-down"/></svg>Baixar</button>
+        </div>
+        <div class="status-slot" data-status-slot></div>
+    </dialog>
 
-    <script src="js/app.js?v=9" defer></script>
+    <dialog id="sheet-tag" class="sheet" aria-labelledby="sheet-tag-title">
+        <div class="sheet-grab" aria-hidden="true"></div>
+        <div class="flex items-center justify-between">
+            <h2 id="sheet-tag-title" class="text-lg font-semibold">Adicionar tag</h2>
+            <button type="button" class="btn-icon btn-flat" data-sheet-close aria-label="Fechar">
+                <svg aria-hidden="true" class="ic"><use href="#i-x"/></svg>
+            </button>
+        </div>
+        <div id="tag-presets" class="chips chips-wrap" role="group" aria-label="Tags sugeridas">
+            <button type="button" class="hit btn-tag-preset" data-tag="Retrato" aria-pressed="false"><span class="chip-face">Retrato</span></button>
+            <button type="button" class="hit btn-tag-preset" data-tag="Noturno" aria-pressed="false"><span class="chip-face">Noturno</span></button>
+            <button type="button" class="hit btn-tag-preset" data-tag="Produto" aria-pressed="false"><span class="chip-face">Produto</span></button>
+            <button type="button" class="hit btn-tag-preset" data-tag="Favorita" aria-pressed="false"><span class="chip-face">Favorita</span></button>
+            <button type="button" class="hit btn-tag-preset" data-tag="Paisagem" aria-pressed="false"><span class="chip-face">Paisagem</span></button>
+        </div>
+        <form id="tag-form" class="flex gap-2">
+            <label for="input-custom-tag" class="visually-hidden">Nome da nova tag</label>
+            <input type="text" id="input-custom-tag" class="tag-input" placeholder="Nova tag" maxlength="20" autocomplete="off" enterkeyhint="done">
+            <button id="btn-save-custom-tag" type="submit" class="btn btn-primary">Adicionar</button>
+        </form>
+        <div class="status-slot" data-status-slot></div>
+    </dialog>
+
+    <script src="js/app.js?v=10" defer></script>
 </body>
 </html>
