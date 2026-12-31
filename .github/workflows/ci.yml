@@ -95,6 +95,24 @@ jobs:
       - name: Enforce budget
         run: npm run lighthouse:budget
 
+      - name: Probe how far the reading moves between runs (temporary)
+        if: always()
+        run: |
+          CHROME_PATH="$(node -e "console.log(require('puppeteer').executablePath())")"
+          export CHROME_PATH
+          python3 -m http.server 4173 --directory src/poc >/dev/null 2>&1 &
+          SERVER_PID=$!
+          trap 'kill $SERVER_PID' EXIT
+          sleep 1
+          for run in 2 3 4 5; do
+            npx lighthouse http://localhost:4173/ \
+              --chrome-flags="--headless=new --no-sandbox" \
+              --only-categories=performance,accessibility,best-practices \
+              --output=json --output-path="probe-$run.json" --quiet
+            echo "probe run $run"
+            node scripts/lighthouse-budget.mjs "probe-$run.json" || true
+          done
+
   # ── Security Scan ──────────────────────────────────────
   sast:
     runs-on: ubuntu-latest
