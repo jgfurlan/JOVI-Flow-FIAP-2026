@@ -54,6 +54,10 @@
     a box over the scene. The simulated feed renders at a fixed 720 px width, so the 64 px
     patch the sharpness is measured on covers the same part of the scene on every screen
     density; the scenes are drawn so a demo capture measures between about 75% and 96%.
+  - Each demo scene paints what never moves (the sky and water gradients) once per frame size
+    into a still layer and copies it on every frame. Filling the frame with a gradient on
+    every frame took about 3 ms of main-thread time per frame on a desktop without a GPU and
+    several times that on the CI runner, where Lighthouse then read performance 55.
   - The gallery puts the sharpest photo first as the full-width tile. Left in date order it
     could land in the second column and leave a hole in the two-column grid.
   - Each screen's title is an `<h1>`: one screen is exposed at a time, so each view has exactly

@@ -175,6 +175,7 @@ const JOVIFlow = (() => {
     let intendedFacing = 'environment';
     let flashEnabled = false;
     let demoScene = 0;
+    const demoStills = new Map();
     let lumaContext = null;
     let sceneLuma = null;
     let suggestedBand = BAND.NATURAL;
@@ -570,6 +571,22 @@ const JOVIFlow = (() => {
         DEMO_SCENES[demoScene].draw(canvas.getContext('2d'), canvas.width, canvas.height, time);
     }
 
+    // A gradient over the whole frame costs milliseconds on every frame where the canvas is
+    // drawn without a GPU, enough to delay touches. A scene paints what never moves once per
+    // frame size and copies it from then on. The copy matches the painting, to one level in
+    // 255 on a row that a layer's edge half covers.
+    function jovi_demo_still(name, width, height, paint) {
+        let layer = demoStills.get(name);
+        if (!layer || layer.width !== width || layer.height !== height) {
+            layer = document.createElement('canvas');
+            layer.width = width;
+            layer.height = height;
+            paint(layer.getContext('2d'));
+            demoStills.set(name, layer);
+        }
+        return layer;
+    }
+
     // Repeatable pseudo-random value in [0, 1) so a scene keeps its shape between frames.
     function jovi_demo_noise(seed) {
         const value = Math.sin(seed * 127.1) * 43758.5453;
@@ -584,12 +601,14 @@ const JOVIFlow = (() => {
     }
 
     function jovi_demo_drawCity(ctx, w, h, time) {
-        const sky = ctx.createLinearGradient(0, 0, 0, h * 0.6);
-        sky.addColorStop(0, '#050816');
-        sky.addColorStop(0.7, '#141a44');
-        sky.addColorStop(1, '#3b2a5c');
-        ctx.fillStyle = sky;
-        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(jovi_demo_still('city-sky', w, h, (still) => {
+            const sky = still.createLinearGradient(0, 0, 0, h * 0.6);
+            sky.addColorStop(0, '#050816');
+            sky.addColorStop(0.7, '#141a44');
+            sky.addColorStop(1, '#3b2a5c');
+            still.fillStyle = sky;
+            still.fillRect(0, 0, w, h);
+        }), 0, 0);
 
         const star = w / 240;
         ctx.fillStyle = '#fff';
@@ -655,12 +674,14 @@ const JOVIFlow = (() => {
     }
 
     function jovi_demo_drawMountains(ctx, w, h, time) {
-        const sky = ctx.createLinearGradient(0, 0, 0, h * 0.5);
-        sky.addColorStop(0, '#7db8ff');
-        sky.addColorStop(1, '#e4f1ff');
-        ctx.fillStyle = sky;
-        ctx.fillRect(0, 0, w, h);
-        jovi_demo_disc(ctx, w * 0.2, h * 0.12, w * 0.06, '#fffbe0');
+        ctx.drawImage(jovi_demo_still('mountains-sky', w, h, (still) => {
+            const sky = still.createLinearGradient(0, 0, 0, h * 0.5);
+            sky.addColorStop(0, '#7db8ff');
+            sky.addColorStop(1, '#e4f1ff');
+            still.fillStyle = sky;
+            still.fillRect(0, 0, w, h);
+            jovi_demo_disc(still, w * 0.2, h * 0.12, w * 0.06, '#fffbe0');
+        }), 0, 0);
 
         ctx.fillStyle = 'rgb(255 255 255 / 0.8)';
         for (let i = 0; i < 3; i++) {
@@ -674,11 +695,15 @@ const JOVIFlow = (() => {
         jovi_demo_ridge(ctx, w, h, 0.39, 0.1, 3, '#5b719f', '#e9f0ff', 23);
 
         const shore = h * 0.5;
-        const lake = ctx.createLinearGradient(0, shore, 0, h);
-        lake.addColorStop(0, '#a3ccf2');
-        lake.addColorStop(1, '#35629c');
-        ctx.fillStyle = lake;
-        ctx.fillRect(0, shore, w, h - shore);
+        // Only the lake's rows are copied, from a whole row down so they land pixel on pixel.
+        const lakeTop = Math.floor(shore);
+        ctx.drawImage(jovi_demo_still('mountains-lake', w, h, (still) => {
+            const lake = still.createLinearGradient(0, shore, 0, h);
+            lake.addColorStop(0, '#a3ccf2');
+            lake.addColorStop(1, '#35629c');
+            still.fillStyle = lake;
+            still.fillRect(0, shore, w, h - shore);
+        }), 0, lakeTop, w, h - lakeTop, 0, lakeTop, w, h - lakeTop);
         ctx.fillStyle = 'rgb(255 255 255 / 0.28)';
         for (let i = 0; i < 12; i++) {
             const drift = Math.sin(time * 0.0012 + i * 2.1) * w * 0.03;
@@ -699,21 +724,23 @@ const JOVIFlow = (() => {
 
     function jovi_demo_drawSunset(ctx, w, h, time) {
         const horizon = h * 0.5;
-        const sky = ctx.createLinearGradient(0, 0, 0, horizon);
-        sky.addColorStop(0, '#2a1b4d');
-        sky.addColorStop(0.55, '#a8456b');
-        sky.addColorStop(0.85, '#ff8a4c');
-        sky.addColorStop(1, '#ffd27a');
-        ctx.fillStyle = sky;
-        ctx.fillRect(0, 0, w, horizon);
-        jovi_demo_disc(ctx, w * 0.5, horizon - w * 0.02, w * 0.11, '#fff3c9');
+        ctx.drawImage(jovi_demo_still('sunset', w, h, (still) => {
+            const sky = still.createLinearGradient(0, 0, 0, horizon);
+            sky.addColorStop(0, '#2a1b4d');
+            sky.addColorStop(0.55, '#a8456b');
+            sky.addColorStop(0.85, '#ff8a4c');
+            sky.addColorStop(1, '#ffd27a');
+            still.fillStyle = sky;
+            still.fillRect(0, 0, w, horizon);
+            jovi_demo_disc(still, w * 0.5, horizon - w * 0.02, w * 0.11, '#fff3c9');
 
-        const sea = ctx.createLinearGradient(0, horizon, 0, h);
-        sea.addColorStop(0, '#9f4f34');
-        sea.addColorStop(0.35, '#6b2f4f');
-        sea.addColorStop(1, '#1d1230');
-        ctx.fillStyle = sea;
-        ctx.fillRect(0, horizon, w, h - horizon);
+            const sea = still.createLinearGradient(0, horizon, 0, h);
+            sea.addColorStop(0, '#9f4f34');
+            sea.addColorStop(0.35, '#6b2f4f');
+            sea.addColorStop(1, '#1d1230');
+            still.fillStyle = sea;
+            still.fillRect(0, horizon, w, h - horizon);
+        }), 0, 0);
 
         for (let i = 0; i < 26; i++) {
             const y = horizon + (i + 0.3) * h * 0.012 * (1 + i * 0.06);
@@ -1574,6 +1601,8 @@ const JOVIFlow = (() => {
     async function switchCamera() {
         if (cameraMode === CAMERA_MODE.DEMO) {
             demoScene = (demoScene + 1) % DEMO_SCENES.length;
+            // Only the scene on screen keeps its still layers: each is a frame-sized bitmap.
+            demoStills.clear();
             jovi_demo_render(performance.now());
             jovi_camera_sampleLuma();
             jovi_status_show(`Cena demo: ${DEMO_SCENES[demoScene].name}`);
