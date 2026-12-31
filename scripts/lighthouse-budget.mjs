@@ -47,6 +47,25 @@ export function evaluate(report) {
     return { lines, failures };
 }
 
+/**
+ * Lines that say where the main thread's time went. The report itself stays on the
+ * runner, and a blocking-time reading cannot be reproduced on a faster machine, so the
+ * log has to carry what explains it.
+ */
+export function breakdown(report) {
+    const items = id => report.audits?.[id]?.details?.items ?? [];
+    const ms = value => `${Math.round(value)} ms`;
+    const metrics = items('metrics')[0] ?? {};
+    const totals = items('diagnostics')[0] ?? {};
+    return [
+        `interactive at ${ms(metrics.interactive)}, speed index ${ms(metrics.speedIndex)}, first paint seen at ${ms(metrics.observedFirstContentfulPaint)}, trace of ${ms(metrics.observedTraceEnd)}`,
+        `tasks: ${totals.numTasks} in ${ms(totals.totalTaskTime)} unthrottled, ${totals.numTasksOver50ms} above 50 ms`,
+        `main thread (throttled): ${items('mainthread-work-breakdown').map(item => `${item.group} ${ms(item.duration)}`).join(', ')}`,
+        `scripts (throttled): ${items('bootup-time').map(item => `${item.url.split('/').pop() || '/'} ${ms(item.total)} (run ${ms(item.scripting)})`).join(', ')}`,
+        `long tasks (throttled): ${items('long-tasks').map(item => `${ms(item.duration)} at ${ms(item.startTime)}`).join(', ') || 'none'}`
+    ];
+}
+
 // Canonical paths: a symlinked invocation must not silently skip the gate.
 const isCli = process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
 if (isCli) {
@@ -62,6 +81,7 @@ if (isCli) {
     }
     const { lines, failures } = evaluate(report);
     console.log(lines.join('\n'));
+    console.log(`\n${breakdown(report).join('\n')}`);
     if (failures.length) {
         console.error(`\nLighthouse mobile budget exceeded: ${failures.join(', ')}`);
         process.exit(1);
