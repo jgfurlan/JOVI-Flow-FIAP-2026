@@ -7,7 +7,7 @@
     "css:watch": "tailwindcss -i src/poc/css/input.css -o src/poc/css/jovi.css --watch",
     "test": "node scripts/qa-mobile-audit.mjs",
     "test:budget": "node --test scripts/lighthouse-budget.test.mjs",
-    "lighthouse:budget": "node scripts/lighthouse-budget.mjs lighthouse-report.json",
+    "lighthouse:budget": "node scripts/lighthouse-budget.mjs lighthouse-report-1.json lighthouse-report-2.json lighthouse-report-3.json",
     "pdf": "node scripts/generate-presentation-pdf.mjs",
     "zip": "node scripts/package-zip.mjs",
     "dist": "npm run zip"

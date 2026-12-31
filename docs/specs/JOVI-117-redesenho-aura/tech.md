@@ -58,6 +58,17 @@
     into a still layer and copies it on every frame. Filling the frame with a gradient on
     every frame took about 3 ms of main-thread time per frame on a desktop without a GPU and
     several times that on the CI runner, where Lighthouse then read performance 55.
+  - The CI budget is read from the middle of three Lighthouse runs. A fresh runner starts
+    the browser cold, and the first run then reads the machine more than the page: the
+    camera request alone took about 52 ms of main-thread time there against under 1 ms on
+    a desktop. Four first runs of the same page read performance 81, 98, 92 and 91 (total
+    blocking time 691, 147, 335 and 343 ms, once over the 600 ms ceiling), and the four
+    runs after one of them all read 100 with no blocking time. The budget's limits are
+    unchanged, and a page that is slow on two of three runs still fails.
+  - The audit reads the opening from the brand's own animation timeline and from the page's
+    state at the camera request, not from a clock: on a slow machine the app's fallback
+    timer hides the brand before its `animationend` event, which an earlier version of the
+    assertions waited for.
   - The gallery puts the sharpest photo first as the full-width tile. Left in date order it
     could land in the second column and leave a hole in the two-column grid.
   - Each screen's title is an `<h1>`: one screen is exposed at a time, so each view has exactly
@@ -86,23 +97,26 @@
 - **Each assertion seen failing:** every assertion was run against a copy of the app with the
   behaviour it names broken (one small edit per copy) and failed there.
 - **Lighthouse mobile** against `python3 -m http.server` on `src/poc` (the CI recipe), plus
-  `npm run lighthouse:budget` for the 150 KB ceiling.
+  `scripts/lighthouse-budget.mjs` for the 150 KB ceiling. In CI the job runs it three times
+  and `npm run lighthouse:budget` reads the middle run.
 - **Manual:** a visual pass of every view in both themes at 390x844.
 
 ## 5. Measurements (2026-12-30)
-Read on a desktop Mac with the recipes above; the CI runner is slower, so its performance
-score is read from the pull request's Lighthouse job.
+Read on a desktop Mac with the recipes above, except where the CI runner is named. Main's
+runner figures are single runs, which is how CI read them before this change.
 
 | Measure | Before (main) | After |
 |---------|---------------|-------|
 | `npm test` assertions | 29 of 29 | 144 of 144 |
 | axe-core violations, five views in both themes | not scanned | 0 |
 | Lighthouse mobile: performance | 89 (CI runner) | 100 |
+| Lighthouse mobile: performance on the CI runner | 89 | 81, 98, 92 and 91 on a cold first run; 100 on the four runs after one |
+| Total blocking time on the CI runner | 361 ms | 691, 147, 335 and 343 ms on a cold first run; 0 ms after one |
 | Lighthouse mobile: accessibility | 94 (CI runner) | 100 |
 | Lighthouse mobile: best practices | 96 (CI runner) | 100 |
 | Lighthouse mobile: SEO | not measured | 100 |
 | FCP / LCP / TBT / CLS | 1.2 s / 2.1 s / 361 ms / 0.001 (CI runner) | 1.1 s / 1.8 s / 0 ms / 0 |
-| Transferred bytes (uncompressed server) | 124,492 | 126,934 |
+| Transferred bytes (uncompressed server) | 124,492 | 128,554 |
 | External requests | 0 | 0 |
 | Capture to saved, as shown to the user | 15 ms badge, 50 ms measured cycle (CI runner) | 44 to 50 ms, budget 200 ms |
 | Touches from capture to WhatsApp | 5 | 3 |

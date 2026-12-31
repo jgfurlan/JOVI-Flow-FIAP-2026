@@ -25,7 +25,7 @@ The interface is in Brazilian Portuguese, as the challenge required.
 | Area | What is in place |
 | --- | --- |
 | Quality gate | `scripts/qa-mobile-audit.mjs`: headless Chrome at three phone viewports (360×640, 390×844, 428×926), 144 assertions: no horizontal overflow and 48×48 px touch targets on every view, the three-touch flow, slider and presets, undo, multi-select, sheets, both themes, `prefers-reduced-motion`, an axe-core scan of five views with no violation, zero console errors |
-| Performance budget | Lighthouse mobile run in CI against `scripts/lighthouse-budget.mjs` (performance ≥ 80, accessibility and best-practices ≥ 90; LCP ≤ 3 s; TBT ≤ 600 ms; CLS ≤ 0.1; page weight < 150 KB transferred) |
+| Performance budget | Lighthouse mobile in CI, the middle of three runs, against `scripts/lighthouse-budget.mjs` (performance ≥ 80, accessibility and best-practices ≥ 90; LCP ≤ 3 s; TBT ≤ 600 ms; CLS ≤ 0.1; page weight < 150 KB transferred) |
 | CI/CD | GitHub Actions: HTMLHint, Stylelint, ESLint, compiled-CSS-in-sync check, Gitleaks, mobile audit, Lighthouse; GitHub Pages deploys only when all of them pass |
 | Process | Spec per feature in `docs/specs/`, one task id per branch and commit |
 

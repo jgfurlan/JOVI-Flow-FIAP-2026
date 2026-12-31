@@ -2,7 +2,7 @@
 // its own. Baseline numbers are a real Lighthouse 12 mobile run of src/poc.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { evaluate } from './lighthouse-budget.mjs';
+import { evaluate, medianRun } from './lighthouse-budget.mjs';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync, symlinkSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -70,4 +70,40 @@ test('a missing audit counts as a failure, not a pass', () => {
     const r = baseline();
     delete r.audits['total-blocking-time'];
     assert.deepEqual(evaluate(r).failures, ['total-blocking-time']);
+});
+
+// Intent (JOVI-117): a runner's cold first run must not decide the gate. The readings are
+// this page's own on the CI runner: first runs of 81, 98, 92 and 91, a run after a first
+// one (100), and the 55 of a version that repainted the whole scene on every frame.
+const reading = (performance, blockingMs) => {
+    const r = baseline();
+    r.configSettings = { formFactor: 'mobile' };
+    r.categories.performance.score = performance;
+    r.audits['total-blocking-time'].numericValue = blockingMs;
+    return r;
+};
+
+test('the budget is read from the middle run by performance', () => {
+    const picked = medianRun([reading(0.81, 690.9), reading(0.98, 147), reading(0.92, 335)]);
+    assert.equal(picked.audits['total-blocking-time'].numericValue, 335);
+    assert.equal(medianRun([reading(0.91, 343.036)]).audits['total-blocking-time'].numericValue, 343.036);
+});
+
+test('one cold run over budget passes the CLI, two runs over budget fail it', () => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'lh-budget-'));
+    try {
+        const script = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 'lighthouse-budget.mjs');
+        const write = (name, report) => {
+            const file = path.join(dir, name);
+            writeFileSync(file, JSON.stringify(report));
+            return file;
+        };
+        const cold = write('cold.json', reading(0.81, 690.9));
+        const warm = write('warm.json', reading(1, 0));
+        const regressed = write('regressed.json', reading(0.55, 1528));
+        assert.equal(spawnSync(process.execPath, [script, cold, warm, warm]).status, 0);
+        assert.equal(spawnSync(process.execPath, [script, cold, regressed, warm]).status, 1);
+    } finally {
+        rmSync(dir, { recursive: true, force: true });
+    }
 });

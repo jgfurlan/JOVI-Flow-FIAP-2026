@@ -11,7 +11,8 @@
  * (docs/guidelines/architecture.md: "Total transferred budget < 150 KB"); 150,000
  * bytes fails.
  *
- * Usage: node scripts/lighthouse-budget.mjs <report.json>
+ * Usage: node scripts/lighthouse-budget.mjs <report.json> [<report.json> ...]
+ *        With several reports the budget is read from the middle one (see medianRun).
  */
 import { readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -48,6 +49,19 @@ export function evaluate(report) {
 }
 
 /**
+ * The report the budget is read from: the middle one by performance score. A fresh
+ * runner starts the browser cold and the first run then reads the machine, not the
+ * page: four first runs of one page read performance 81, 98, 92 and 91 while the four
+ * runs after one of them all read 100. Only the order by score decides, so a page that
+ * is slow on every run still fails.
+ */
+export function medianRun(reports) {
+    const score = report => report.categories?.performance?.score ?? 0;
+    const byScore = [...reports].sort((a, b) => score(a) - score(b));
+    return byScore[Math.floor((byScore.length - 1) / 2)];
+}
+
+/**
  * Lines that say where the main thread's time went. The report itself stays on the
  * runner, and a blocking-time reading cannot be reproduced on a faster machine, so the
  * log has to carry what explains it.
@@ -69,15 +83,26 @@ export function breakdown(report) {
 // Canonical paths: a symlinked invocation must not silently skip the gate.
 const isCli = process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
 if (isCli) {
-    const reportPath = process.argv[2];
-    if (!reportPath) {
-        console.error('Usage: node scripts/lighthouse-budget.mjs <report.json>');
+    const reportPaths = process.argv.slice(2);
+    if (!reportPaths.length) {
+        console.error('Usage: node scripts/lighthouse-budget.mjs <report.json> [<report.json> ...]');
         process.exit(2);
     }
-    const report = JSON.parse(readFileSync(reportPath, 'utf8'));
-    if (report.configSettings?.formFactor !== 'mobile') {
-        console.error(`Report is not a mobile run (formFactor=${report.configSettings?.formFactor}).`);
-        process.exit(2);
+    const reports = reportPaths.map(reportPath => JSON.parse(readFileSync(reportPath, 'utf8')));
+    for (const report of reports) {
+        if (report.configSettings?.formFactor !== 'mobile') {
+            console.error(`Report is not a mobile run (formFactor=${report.configSettings?.formFactor}).`);
+            process.exit(2);
+        }
+    }
+    const report = medianRun(reports);
+    if (reports.length > 1) {
+        reports.forEach((run, index) => {
+            const performance = Math.round((run.categories?.performance?.score ?? 0) * 100);
+            const blocking = Math.round(run.audits?.['total-blocking-time']?.numericValue ?? NaN);
+            console.log(`run ${index + 1}: performance ${performance}, total blocking time ${blocking} ms${run === report ? ' (read for the budget)' : ''}`);
+        });
+        console.log('');
     }
     const { lines, failures } = evaluate(report);
     console.log(lines.join('\n'));

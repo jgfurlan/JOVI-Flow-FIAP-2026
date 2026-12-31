@@ -76,7 +76,9 @@ jobs:
       - name: Install project deps (with Chrome for Testing)
         run: npm ci
 
-      - name: Run Lighthouse (mobile preset) against the served PoC
+      # A fresh runner starts the browser cold, and the first run then reads the machine
+      # more than the page. The budget is read from the middle run of three.
+      - name: Run Lighthouse (mobile preset) three times against the served PoC
         run: |
           CHROME_PATH="$(node -e "console.log(require('puppeteer').executablePath())")"
           export CHROME_PATH
@@ -84,34 +86,18 @@ jobs:
           SERVER_PID=$!
           trap 'kill $SERVER_PID' EXIT
           sleep 1
-          npx lighthouse http://localhost:4173/ \
-            --chrome-flags="--headless=new --no-sandbox" \
-            --only-categories=performance,accessibility,best-practices \
-            --output=json --output-path=lighthouse-report.json --quiet
+          for run in 1 2 3; do
+            npx lighthouse http://localhost:4173/ \
+              --chrome-flags="--headless=new --no-sandbox" \
+              --only-categories=performance,accessibility,best-practices \
+              --output=json --output-path="lighthouse-report-$run.json" --quiet
+          done
 
       - name: Budget validator self-test
         run: npm run test:budget
 
       - name: Enforce budget
         run: npm run lighthouse:budget
-
-      - name: Probe how far the reading moves between runs (temporary)
-        if: always()
-        run: |
-          CHROME_PATH="$(node -e "console.log(require('puppeteer').executablePath())")"
-          export CHROME_PATH
-          python3 -m http.server 4173 --directory src/poc >/dev/null 2>&1 &
-          SERVER_PID=$!
-          trap 'kill $SERVER_PID' EXIT
-          sleep 1
-          for run in 2 3 4 5; do
-            npx lighthouse http://localhost:4173/ \
-              --chrome-flags="--headless=new --no-sandbox" \
-              --only-categories=performance,accessibility,best-practices \
-              --output=json --output-path="probe-$run.json" --quiet
-            echo "probe run $run"
-            node scripts/lighthouse-budget.mjs "probe-$run.json" || true
-          done
 
   # ── Security Scan ──────────────────────────────────────
   sast:
