@@ -12,15 +12,16 @@ import { fileURLToPath } from 'node:url';
 const baseline = () => ({
     categories: {
         performance: { score: 1 },
-        accessibility: { score: 0.94 },
-        'best-practices': { score: 0.96 }
+        accessibility: { score: 1 },
+        'best-practices': { score: 1 },
+        seo: { score: 1 }
     },
     audits: {
-        'first-contentful-paint': { numericValue: 1203.07 },
-        'largest-contentful-paint': { numericValue: 1682.05 },
+        'first-contentful-paint': { numericValue: 1052.7519 },
+        'largest-contentful-paint': { numericValue: 1801.8346 },
         'total-blocking-time': { numericValue: 0 },
-        'cumulative-layout-shift': { numericValue: 0.00061 },
-        'total-byte-weight': { numericValue: 124352 }
+        'cumulative-layout-shift': { numericValue: 0 },
+        'total-byte-weight': { numericValue: 128554 }
     }
 });
 
@@ -32,6 +33,28 @@ test('a low performance score fails alone', () => {
     const r = baseline();
     r.categories.performance.score = 0.5;
     assert.deepEqual(evaluate(r).failures, ['performance']);
+});
+
+test('performance of 94 fails and 95 passes', () => {
+    const r = baseline();
+    r.categories.performance.score = 0.94;
+    assert.deepEqual(evaluate(r).failures, ['performance']);
+    r.categories.performance.score = 0.95;
+    assert.deepEqual(evaluate(r).failures, []);
+});
+
+test('accessibility, best practices and SEO each fail alone at 99', () => {
+    for (const id of ['accessibility', 'best-practices', 'seo']) {
+        const r = baseline();
+        r.categories[id].score = 0.99;
+        assert.deepEqual(evaluate(r).failures, [id]);
+    }
+});
+
+test('a report without an SEO category fails, not passes', () => {
+    const r = baseline();
+    delete r.categories.seo;
+    assert.deepEqual(evaluate(r).failures, ['seo']);
 });
 
 test('a slow LCP fails alone', () => {

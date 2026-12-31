@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /**
- * Lighthouse mobile budget (JOVI-116).
- * Fails when a score or metric is outside the budget. Accessibility,
- * best-practices, CLS and the transfer size are stable across machines and keep
- * tight limits. Performance, FCP, LCP and TBT depend on CPU speed: the first
- * GitHub runner reading was perf 89, TBT 375 ms, LCP 1.93 s while a laptop
- * reads perf 99, TBT 0, LCP 1.7 s, so those four carry runner headroom and
- * still catch a real regression (a blocking script or a heavy image). The
- * transfer ceiling is the Sprint 2 architecture limit
+ * Lighthouse mobile budget (JOVI-116; score floors raised after the Aura redesign).
+ * Fails when a score or metric is outside the budget. Accessibility, best practices
+ * and SEO read 100 on every run of this page and their floors are 100: they do not
+ * depend on CPU speed, so any drop is a real regression. Performance depends on CPU
+ * speed: a floor of 95 leaves headroom for the CI runner, whose middle run of three
+ * reads 100 here, and still catches a real regression. FCP, LCP, TBT and CLS keep
+ * the limits set before the redesign, and they still catch a blocking script or a
+ * heavy image. The transfer ceiling is the Sprint 2 architecture limit
  * (docs/guidelines/architecture.md: "Total transferred budget < 150 KB"); 150,000
  * bytes fails.
  *
@@ -18,7 +18,7 @@ import { readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 export const BUDGET = {
-    scores: { performance: 0.8, accessibility: 0.9, 'best-practices': 0.9 },
+    scores: { performance: 0.95, accessibility: 1, 'best-practices': 1, seo: 1 },
     // [audit id, limit on numericValue, unit label, exclusive]; inclusive unless flagged
     metrics: [
         ['first-contentful-paint', 2500, 'ms'],
