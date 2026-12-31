@@ -61,10 +61,11 @@
   - The CI budget is read from the middle of three Lighthouse runs. A fresh runner starts
     the browser cold, and the first run then reads the machine more than the page: the
     camera request alone took about 52 ms of main-thread time there against under 1 ms on
-    a desktop. Four first runs of the same page read performance 81, 98, 92 and 91 (total
-    blocking time 691, 147, 335 and 343 ms, once over the 600 ms ceiling), and the four
-    runs after one of them all read 100 with no blocking time. The budget's limits are
-    unchanged, and a page that is slow on two of three runs still fails.
+    a desktop. Five first runs of the same page read performance 81, 98, 92, 91 and 73
+    (total blocking time 691, 147, 335, 343 and 1392 ms, twice over the 600 ms ceiling),
+    and the six runs that followed a first one in the same job all read 100 with no
+    blocking time. The budget's limits are unchanged, and a page that is slow on two of
+    three runs still fails.
   - The audit reads the opening from the brand's own animation timeline and from the page's
     state at the camera request, not from a clock: on a slow machine the app's fallback
     timer hides the brand before its `animationend` event, which an earlier version of the
@@ -110,8 +111,8 @@ runner figures are single runs, which is how CI read them before this change.
 | `npm test` assertions | 29 of 29 | 144 of 144 |
 | axe-core violations, five views in both themes | not scanned | 0 |
 | Lighthouse mobile: performance | 89 (CI runner) | 100 |
-| Lighthouse mobile: performance on the CI runner | 89 | 81, 98, 92 and 91 on a cold first run; 100 on the four runs after one |
-| Total blocking time on the CI runner | 361 ms | 691, 147, 335 and 343 ms on a cold first run; 0 ms after one |
+| Lighthouse mobile: performance on the CI runner | 89 | 100 as CI reads it, the middle of three runs; 81, 98, 92, 91 and 73 on a cold first run |
+| Total blocking time on the CI runner | 361 ms | 0 ms as CI reads it; 691, 147, 335, 343 and 1392 ms on a cold first run |
 | Lighthouse mobile: accessibility | 94 (CI runner) | 100 |
 | Lighthouse mobile: best practices | 96 (CI runner) | 100 |
 | Lighthouse mobile: SEO | not measured | 100 |

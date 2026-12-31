@@ -51,9 +51,9 @@ export function evaluate(report) {
 /**
  * The report the budget is read from: the middle one by performance score. A fresh
  * runner starts the browser cold and the first run then reads the machine, not the
- * page: four first runs of one page read performance 81, 98, 92 and 91 while the four
- * runs after one of them all read 100. Only the order by score decides, so a page that
- * is slow on every run still fails.
+ * page: first runs of one page read performance from 73 to 98, while every run that
+ * followed a first one in the same job read 100. Only the order by score decides, so a
+ * page that is slow on two runs of three still fails.
  */
 export function medianRun(reports) {
     const score = report => report.categories?.performance?.score ?? 0;
