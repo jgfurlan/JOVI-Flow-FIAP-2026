@@ -80,7 +80,8 @@ jobs:
       # more than the page. The budget is read from the middle run of three.
       - name: Run Lighthouse (mobile preset) three times against the served PoC
         run: |
-          CHROME_PATH="$(node -e "console.log(require('puppeteer').executablePath())")"
+          # Puppeteer 25's executablePath() is async: awaiting it is what yields the path.
+          CHROME_PATH="$(node -e "(async () => console.log(await require('puppeteer').executablePath()))()")"
           export CHROME_PATH
           python3 -m http.server 4173 --directory src/poc >/dev/null 2>&1 &
           SERVER_PID=$!
@@ -89,7 +90,7 @@ jobs:
           for run in 1 2 3; do
             npx lighthouse http://localhost:4173/ \
               --chrome-flags="--headless=new --no-sandbox" \
-              --only-categories=performance,accessibility,best-practices \
+              --only-categories=performance,accessibility,best-practices,seo \
               --output=json --output-path="lighthouse-report-$run.json" --quiet
           done
 
