@@ -87,7 +87,15 @@ jobs:
           npx lighthouse http://localhost:4173/ \
             --chrome-flags="--headless=new --no-sandbox" \
             --only-categories=performance,accessibility,best-practices \
-            --output=json --output-path=lighthouse-report.json --quiet
+            --output=json --output-path=lighthouse-report.json --save-assets --quiet
+
+      - name: Keep the Lighthouse report and trace
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: lighthouse
+          path: lighthouse-report*
+          retention-days: 3
 
       - name: Budget validator self-test
         run: npm run test:budget
